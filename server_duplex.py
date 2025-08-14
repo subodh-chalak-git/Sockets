@@ -3,53 +3,44 @@ import threading
 import sys
 
 
-def handle_receive(connection_socket):
-    """Receive messages from client"""
+def receive_msg(conn):
+    print(f"Running receive msg")
     while True:
-        try:
-            data = connection_socket.recv(bufsize=1024)
-            if not data:
-                print("\nClient disconnected.")
-                break
-
-            # Clear the current input line and display the message
-            sys.stdout.write("\nClient: " + data.decode() + "\n")
-            sys.stdout.write("Server: ")
-            sys.stdout.flush()
-        except:
-            print("\nError receiving data or client disconnected.")
+        data = conn.recv(1024)
+        if not data:
+            print(f"No data received. Closing the connection.")
             break
+        sys.stdout.write(f"\nClient: {data.decode()}\nServer: ")
+        sys.stdout.flush()
+    conn.close()
 
 
-def handle_send(connection_socket):
-    """Send messages to client"""
+def send_msg(conn):
+    print(f"Running send msg")
     while True:
-        try:
-            msg = input("Server: ")
-            connection_socket.sendall(data=msg.encode())
-        except:
-            print("\nError sending data or client disconnected.")
+        msg = input("Server: ")
+        if not msg:
+            continue
+        conn.sendall(msg.encode())
+        if msg.lower() == 'bye':
             break
+    conn.close()
 
 
-# Create server socket
-server_socket = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
-server_socket.bind(('127.0.0.1', 12345))
-server_socket.listen(5)
-
-print("Server listening on 127.0.0.1:12345...")
-connection_socket, client_address = server_socket.accept()
-print(f"Connected by {client_address}")
-
-# Start threads for sending and receiving
-threading.Thread(target=handle_receive, args=(connection_socket,), daemon=True).start()
-threading.Thread(target=handle_send, args=(connection_socket,), daemon=True).start()
-
-# Keep the main thread alive
-try:
-    while True:
-        pass
-except KeyboardInterrupt:
-    print("\nServer shutting down.")
-    connection_socket.close()
+def main():
+    print(f"Running main")
+    server_socket = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+    print("socket created...")
+    server_socket.bind((socket.gethostname(), 12345))
+    print(f"socket is bind")
+    server_socket.listen(2)
+    print(f"server is listening")
+    connection, address = server_socket.accept()
+    print(f"connection accepted for address: {address}")
+    threading.Thread(target=receive_msg, args=(connection, ), daemon=True).start()
+    send_msg(connection)
+    connection.close()
     server_socket.close()
+
+if __name__ == "__main__":
+    main()

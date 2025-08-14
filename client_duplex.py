@@ -3,47 +3,34 @@ import threading
 import sys
 
 
-def handle_receive(client_socket):
-    """Receive messages from server"""
+def receive_msg(conn):
     while True:
-        try:
-            data = client_socket.recv(bufsize=1024)
-            if not data:
-                print("\nServer disconnected.")
-                break
-
-            # Clear the current input line and display the message
-            sys.stdout.write("\nServer: " + data.decode() + "\n")
-            sys.stdout.write("Client: ")
-            sys.stdout.flush()
-        except:
-            print("\nError receiving data or server disconnected.")
+        data = conn.recv(1024)
+        if not data:
+            print(f"No data received. Server disconnected.")
             break
+        sys.stdout.write(f"\nServer: {data.decode()}\nClient: ")
+        sys.stdout.flush()
+    conn.close()
 
 
-def handle_send(client_socket):
-    """Send messages to server"""
+def send_msg(conn):
     while True:
-        try:
-            msg = input("Client: ")
-            client_socket.sendall(data=msg.encode())
-        except:
-            print("\nError sending data or server disconnected.")
+        msg = input("Client: ")
+        if not msg:
+            continue
+        conn.sendall(msg.encode())
+        if msg.lower == "bye":
             break
+    conn.close()
 
-
-# Create client socket
-client_socket = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
-client_socket.connect(('127.0.0.1', 12345))
-
-# Start threads for sending and receiving
-threading.Thread(target=handle_receive, args=(client_socket,), daemon=True).start()
-threading.Thread(target=handle_send, args=(client_socket,), daemon=True).start()
-
-# Keep main thread alive
-try:
-    while True:
-        pass
-except KeyboardInterrupt:
-    print("\nClient shutting down.")
+def main():
+    client_socket = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+    client_socket.connect((socket.gethostname(), 12345))
+    threading.Thread(target=receive_msg, args=(client_socket, ), daemon=True).start()
+    send_msg(client_socket)
     client_socket.close()
+
+
+if __name__ == "__main__":
+    main()
